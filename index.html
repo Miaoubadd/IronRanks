@@ -1,0 +1,87 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="IRON RANK"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>IRON RANK</title>
+<style>
+:root{--bg:#15130f;--ac:#d4a82e;--mu:#8a8680;--cd:#211e18;--tx:#f2eee4}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 -apple-system,system-ui,sans-serif;padding:env(safe-area-inset-top) 0 calc(70px + env(safe-area-inset-bottom))}
+main{max-width:520px;margin:0 auto;padding:14px}h1{font:800 22px Georgia,serif;letter-spacing:.5px;margin:4px 0 12px;color:var(--ac)}h2{font-size:17px;margin:18px 0 8px}
+.c{background:var(--cd);border-radius:12px;padding:12px;margin:10px 0;border:1px solid color-mix(in srgb,var(--mu) 35%,transparent)}
+input,select,button{font:inherit;padding:10px;border-radius:9px;border:1px solid var(--mu);background:var(--bg);color:var(--tx);width:100%}
+button{background:var(--ac);color:var(--bg);font-weight:700;border:0}button.g{background:transparent;color:var(--mu);border:1px solid var(--mu)}
+.r{display:flex;gap:8px;margin:8px 0}.r>*{flex:1}label{font-size:13px;color:var(--mu)}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--cd);border-top:1px solid var(--mu);padding-bottom:env(safe-area-inset-bottom)}
+nav button{background:none;color:var(--mu);border-radius:0;padding:14px 2px;font-size:13px}nav button.on{color:var(--ac);border-top:2px solid var(--ac)}
+.s{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid color-mix(in srgb,var(--mu) 25%,transparent)}
+.rk{font:800 20px Georgia,serif;color:var(--ac)}.sm{font-size:13px;color:var(--mu)}.col{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.x{width:auto;padding:2px 10px;background:none;color:var(--mu)}#t{position:fixed;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);background:var(--ac);color:var(--bg);padding:10px 16px;border-radius:20px;font-weight:700;display:none;z-index:9}
+svg{width:100%;height:auto}
+</style></head><body><main id="m"></main><div id="t"></div>
+<nav><button data-v="s">Séance</button><button data-v="h">Historique</button><button data-v="k">Classement</button><button data-v="p">Profil</button></nav>
+<script>
+// [nom, ratio médian pratiquants (1RM/poids du corps, homme), type: n=charge, b=poids du corps+lest]
+const EX=[['Squat',1.5,'n'],['Deadlift',1.8,'n'],['Développé couché',1.1,'n'],['Développé militaire',.65,'n'],['Développé incliné',.9,'n'],['Rowing',1,'n'],['Curl biceps',.5,'n'],['Élévations latérales (haltère)',.2,'n'],['Tractions',1.35,'b'],['Dips',1.5,'b']];
+const TH={'Royal Gold':['#15130f','#d4a82e','#8a8680'],'Ice Blue':['#f4f8fc','#1c6fd1','#7b8794'],'Crimson':['#16090b','#e0283c','#9a8a8c'],'Emerald':['#08140e','#2ec27e','#85968c'],'Purple Night':['#120c1c','#a66bff','#ff7bbf'],'Arctic':['#ffffff','#3a9bd9','#8c949c'],'Inferno':['#190c05','#ff6a1a','#a89080'],'Stealth':['#0b0b0c','#d0d0d0','#6b6b70']};
+const TIERS=[[1,'OLYMPE'],[5,'DIAMANT'],[10,'PLATINE'],[20,'OR'],[30,'ARGENT'],[40,'BRONZE'],[101,'FER']];
+let D;try{D=JSON.parse(localStorage.getItem('ir'))}catch(e){}
+D=D||{p:{h:175,w:75,a:25,x:'H',th:'Royal Gold'},s:[],bw:[],cx:[]};
+const save=()=>{try{localStorage.setItem('ir',JSON.stringify(D))}catch(e){}};
+const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const exs=()=>[...EX,...D.cx.map(n=>[n,.8,'n'])];
+const find=n=>exs().find(e=>e[0]==n);
+const bwOn=d=>{let w=D.p.w;D.bw.forEach(b=>{if(b.d<=d)w=b.w});return w};
+const load=(s,e,d)=>e[2]=='b'?bwOn(d)+(+s.k):+s.k;
+const e1=(L,r)=>r<=1?L:L*(1+r/30);
+const kg=n=>(Math.round(n*10)/10)+' kg';
+function toast(t){const e=$('t');e.textContent=t;e.style.display='block';setTimeout(()=>e.style.display='none',2600)}
+function theme(){const t=TH[D.p.th]||TH['Royal Gold'];const r=document.documentElement.style;r.setProperty('--bg',t[0]);r.setProperty('--ac',t[1]);r.setProperty('--mu',t[2]);
+ const l=parseInt(t[0].slice(1),16),lum=((l>>16)&255)*.3+((l>>8)&255)*.6+(l&255)*.1;
+ r.setProperty('--tx',lum>128?'#161616':'#f2eee4');r.setProperty('--cd',lum>128?'#e9eef3':`color-mix(in srgb,${t[0]} 85%,white 15%)`)}
+// Classement : estimation statistique (distribution log-normale), PAS une statistique officielle
+function phi(z){const t=1/(1+.2316419*Math.abs(z)),d=.3989423*Math.exp(-z*z/2),p=d*t*(.3193815+t*(-.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));return z>0?1-p:p}
+function topPct(e1rm,e,pop){const P=D.p,f=P.x=='F',b=e[2]=='b';let med=e[1]*(pop?(b?.7:.4):1)*(f?(b?.85:.65):1);
+ const age=Math.max(.7,1-.01*Math.max(0,P.a-40)-.01*Math.max(0,22-P.a));const z=(Math.log(e1rm/P.w/age)-Math.log(med))/(pop?.5:.3);return Math.max(.01,(1-phi(z))*100)}
+const tier=t=>TIERS.find(x=>t<x[0])[1];
+const fmt=t=>t<10?t.toFixed(t<1?2:1):Math.round(t);
+function best(n,before){let b=0;D.s.forEach(s=>{if(s.e==n&&(!before||s.d<before)){const v=e1(load(s,find(n),s.d),s.r);if(v>b)b=v}});return b}
+function chart(pts,u){if(pts.length<1)return '<p class="sm">Pas encore de données.</p>';const W=300,H=120,v=pts.map(p=>p[1]),mn=Math.min(...v),mx=Math.max(...v),sp=mx-mn||1;
+ const xy=pts.map((p,i)=>[10+(pts.length>1?i*(W-20)/(pts.length-1):140),H-12-(p[1]-mn)/sp*(H-30)]);
+ return `<svg viewBox="0 0 ${W} ${H}"><polyline fill="none" stroke="var(--ac)" stroke-width="2.5" points="${xy.map(a=>a.join(',')).join(' ')}"/>${xy.map(a=>`<circle cx="${a[0]}" cy="${a[1]}" r="3.5" fill="var(--ac)"/>`).join('')}<text x="4" y="10" font-size="10" fill="var(--mu)">${Math.round(mx*10)/10} ${u}</text><text x="4" y="${H-1}" font-size="10" fill="var(--mu)">${Math.round(mn*10)/10}</text></svg><div class="sm">${pts[0][0]} → ${pts[pts.length-1][0]}</div>`}
+let V='s',SX=EX[2][0];
+const opts=(sel)=>exs().map(e=>`<option ${e[0]==sel?'selected':''}>${esc(e[0])}</option>`).join('');
+function R(){theme();document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v==V));$('m').innerHTML={s:vS,h:vH,k:vK,p:vP}[V]()}
+function vS(){const d=today(),e=find(SX),b=e[2]=='b',L=D.s.filter(s=>s.d==d);
+ return `<h1>IRON RANK</h1><div class="c"><label>Exercice</label><select id="ex" onchange="SX=this.value;R()">${opts(SX)}</select>
+ <div class="r"><div><label>${b?'Lest (kg, négatif = assistance)':'Poids (kg)'}</label><input id="k" type="number" inputmode="decimal" step="any" value="${b?0:''}"></div><div><label>Répétitions</label><input id="r" type="number" inputmode="numeric"></div></div>
+ <button onclick="add()">Ajouter la série</button></div><h2>Aujourd'hui</h2><div class="c">${L.length?L.map(s=>`<div class="s"><span>${esc(s.e)} · ${s.k>0&&find(s.e)[2]=='b'?'+':''}${s.k} kg × ${s.r}</span><button class="x" onclick="del(${s.i})">✕</button></div>`).join(''):'<p class="sm">Aucune série. Choisis un exercice et ajoute ta première série.</p>'}</div>`}
+function add(){const k=parseFloat($('k').value),r=parseInt($('r').value),e=find(SX);if(isNaN(k)||!(r>0)||(e[2]=='n'&&k<=0))return toast('Entre un poids et des répétitions');
+ const d=today(),pr=best(SX),v=e1(load({k},e,d),r);D.s.push({i:Date.now(),d,e:SX,k,r});save();if(v>pr&&pr>0)toast('🏆 Nouveau record ! 1RM estimé '+kg(v));R()}
+function del(i){D.s=D.s.filter(s=>s.i!=i);save();R()}
+function vH(){const e=find(SX),n=SX,days={};D.s.filter(s=>s.e==n).forEach(s=>{const v=e1(load(s,e,s.d),s.r);days[s.d]=Math.max(days[s.d]||0,v)});
+ const pts=Object.keys(days).sort().map(d=>[d,days[d]]);
+ const ds=[...new Set(D.s.map(s=>s.d))].sort().reverse();
+ const cut=n=>new Date(Date.now()-n*864e5).toISOString().slice(0,10);
+ const cmp=exs().map(x=>{let a=0,b=0;D.s.forEach(s=>{if(s.e!=x[0])return;const v=e1(load(s,x,s.d),s.r);if(s.d>=cut(30))a=Math.max(a,v);else if(s.d>=cut(60))b=Math.max(b,v)});return a&&b?`<div class="s"><span>${esc(x[0])}</span><span>${kg(b)} → ${kg(a)} (${a>=b?'+':''}${Math.round((a-b)*10)/10})</span></div>`:''}).join('');
+ return `<h1>Historique</h1><div class="c"><select onchange="SX=this.value;R()">${opts(SX)}</select><h2>1RM estimé par séance</h2>${chart(pts,'kg')}</div>
+ <h2>30 derniers jours vs 30 jours précédents</h2><div class="c">${cmp||'<p class="sm">Il faut des séries sur les deux périodes pour comparer.</p>'}</div>
+ <h2>Séances passées</h2>${ds.length?ds.slice(0,40).map(d=>`<div class="c"><b>${d}</b>${D.s.filter(s=>s.d==d).map(s=>`<div class="s"><span>${esc(s.e)}</span><span>${s.k} kg × ${s.r}</span></div>`).join('')}</div>`).join(''):'<p class="sm">Ton historique apparaîtra ici après ta première séance.</p>'}`}
+function vK(){const out=exs().map(e=>{const b=best(e[0]);if(!b)return '';const pp=topPct(b,e,1),pl=topPct(b,e,0);const rec=D.s.filter(s=>s.e==e[0]).sort((a,c)=>e1(load(c,e,c.d),c.r)-e1(load(a,e,a.d),a.r))[0];
+ return `<div class="c"><b>${esc(e[0])}</b><div class="sm">Record : ${rec.k} kg × ${rec.r} · 1RM estimé ${kg(b)}</div><div class="col" style="margin-top:8px"><div><div class="sm">Population générale</div><div class="rk">${tier(pp)}</div><div class="sm">Top ${fmt(pp)} %</div></div><div><div class="sm">Pratiquants</div><div class="rk">${tier(pl)}</div><div class="sm">Top ${fmt(pl)} %</div></div></div></div>`}).join('');
+ return `<h1>Classement</h1>${out||'<p class="sm">Enregistre une série pour découvrir ton rang.</p>'}<p class="sm">Estimations calculées sur ton sexe, âge et poids de corps à partir de ratios de force moyens. Ce ne sont pas des statistiques officielles. Top 1 % = Olympe, 1–5 % Diamant, 5–10 % Platine, 10–20 % Or, 20–30 % Argent, 30–40 % Bronze, au-delà Fer.</p>`}
+function vP(){const P=D.p,w=D.bw.slice().sort((a,b)=>a.d<b.d?-1:1).map(b=>[b.d,b.w]);
+ return `<h1>Profil</h1><div class="c"><div class="r"><div><label>Taille (cm)</label><input type="number" value="${P.h}" onchange="D.p.h=+this.value;save()"></div><div><label>Poids (kg)</label><input type="number" step="any" value="${P.w}" onchange="D.p.w=+this.value;save()"></div></div>
+ <div class="r"><div><label>Âge</label><input type="number" value="${P.a}" onchange="D.p.a=+this.value;save()"></div><div><label>Profil de référence</label><select onchange="D.p.x=this.value;save()"><option value="H" ${P.x=='H'?'selected':''}>Homme</option><option value="F" ${P.x=='F'?'selected':''}>Femme</option></select></div></div></div>
+ <h2>Thème</h2><div class="c"><select onchange="D.p.th=this.value;save();R()">${Object.keys(TH).map(t=>`<option ${t==P.th?'selected':''}>${t}</option>`).join('')}</select></div>
+ <h2>Poids de corps</h2><div class="c"><div class="r"><input id="bw" type="number" step="any" inputmode="decimal" placeholder="Poids du jour (kg)"><button style="flex:0 0 40%" onclick="addBW()">Enregistrer</button></div>${chart(w,'kg')}</div>
+ <h2>Exercice personnalisé</h2><div class="c"><div class="r"><input id="cx" placeholder="Nom"><button style="flex:0 0 40%" onclick="addCX()">Ajouter</button></div></div>
+ <h2>Sauvegarde</h2><div class="c"><div class="r"><button onclick="exp()">Exporter</button><button class="g" onclick="$('f').click()">Importer</button></div><input id="f" type="file" accept=".json" hidden onchange="imp(this)"><p class="sm">Exporte régulièrement ton fichier et garde-le dans Fichiers ou iCloud.</p></div>`}
+function addBW(){const w=parseFloat($('bw').value);if(!(w>0))return;D.bw=D.bw.filter(b=>b.d!=today());D.bw.push({d:today(),w});D.p.w=w;save();R()}
+function addCX(){const n=$('cx').value.trim();if(!n||find(n))return toast('Nom vide ou déjà utilisé');D.cx.push(n);save();toast('Exercice ajouté');R()}
+function exp(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(D)],{type:'application/json'}));a.download='iron-rank-'+today()+'.json';a.click()}
+function imp(i){const f=i.files[0];if(!f)return;f.text().then(t=>{try{const x=JSON.parse(t);if(!x.p||!x.s)throw 0;D=x;save();toast('Données importées');R()}catch(e){toast('Fichier invalide')}})}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{V=b.dataset.v;R();scrollTo(0,0)});
+if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
+R();
+</script></body></html>
